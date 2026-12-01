@@ -1,6 +1,6 @@
 # Dependabot updates only images named in FROM lines, so each merged image has its own stage
 FROM eclipse-temurin:21.0.12.1_1-jre-noble AS java
-FROM ghcr.io/mobilitydata/gtfs-validator:8.0.1 AS gtfs-validator
+FROM ghcr.io/mobilitydata/gtfs-validator:9.0.1 AS gtfs-validator
 
 FROM python:3.15.2-slim-bookworm AS app
 ENV JAVA_HOME=/opt/java/openjdk

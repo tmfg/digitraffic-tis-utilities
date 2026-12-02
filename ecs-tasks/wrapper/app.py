@@ -203,7 +203,8 @@ def set_task_protection(enabled):
     Turns ECS scale-in protection on or off through the task's ECS agent endpoint.
 
     Does nothing unless both ECS_AGENT_URI and TASK_PROTECTION_MINUTES are set. Never raises: a failed call is
-    logged, because losing protection is better than failing the job.
+    logged, because losing protection is better than failing the job. When ECS is already stopping the task, the
+    failure also requests a stop, so the received message goes back to the queue instead of being started.
     """
     agent_uri = os.environ.get('ECS_AGENT_URI')
     minutes = os.environ.get('TASK_PROTECTION_MINUTES')
@@ -224,6 +225,9 @@ def set_task_protection(enabled):
         problem = result.get('failure') or result.get('error')
         if problem:
             logger.warning(f"Task protection {state} failed: {problem}")
+            if enabled and isinstance(problem, dict) and problem.get('Reason') == 'TASK_STOPPING_OR_STOPPED':
+                # scale-in or a deployment already chose this task, so SIGTERM follows and would cut a job short
+                STOP_REQUESTED.set()
     except Exception:
         logger.warning(f"Task protection {state} failed", exc_info=True)
 
@@ -263,6 +267,9 @@ def run_task(workdir, rule_name):
                 break
             continue
         for job_message in messages:
+            if not STOP_REQUESTED.is_set():
+                # protection comes first so the window between receive and protection stays as short as possible
+                set_task_protection(True)
             if STOP_REQUESTED.is_set():
                 # a long poll is not interrupted by the signal, so a message can arrive after SIGTERM
                 logger.info("Stop requested, returning received message to the queue")
@@ -277,8 +284,6 @@ def run_task(workdir, rule_name):
 
 
 def handle_message(rule_name, aws, workdir, job_message):
-    # protection comes first so the window between receive and protection stays as short as possible
-    set_task_protection(True)
     try:
         logger.info(f"Processing message {str(job_message)}")
         job = json.loads(job_message.body)

@@ -83,8 +83,9 @@ The shared `wrapper/app.py` reads these optional environment variables. The infr
    (up to 20 s per call) and exits after that many seconds without messages. An invalid value is treated as `0` with a
    warning.
  - `TASK_PROTECTION_MINUTES`: when set and `ECS_AGENT_URI` is set (Fargate), the task enables ECS scale-in protection
-   with this expiry while it processes a job. A failed call is logged and the job still runs. Unset means no
-   protection calls, as in LocalStack and `just run`.
+   with this expiry while it processes a job. A failed call is logged and the job still runs, except when ECS is
+   already stopping the task (`TASK_STOPPING_OR_STOPPED`): then the message is returned to the queue unstarted and
+   the task exits. Unset means no protection calls, as in LocalStack and `just run`.
 
 Regardless of the variables:
 

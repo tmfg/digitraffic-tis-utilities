@@ -486,6 +486,23 @@ def test_protection_error_is_logged_and_job_still_completes(
     assert any('protection' in r.getMessage().lower() for r in caplog.records if r.levelno >= logging.WARNING)
 
 
+def test_message_is_returned_unprocessed_when_ecs_is_already_stopping_the_task(
+        agent, protection_env, recording_job, start_worker, events, workdir):
+    # ECS answers like this when scale-in or a deployment chose the task while it was waiting for a message
+    agent.responses[True] = json.dumps({'failure': {'Arn': 'task-arn', 'Detail': None,
+                                                    'Reason': 'TASK_STOPPING_OR_STOPPED'}}).encode()
+    first, second = job_message('a'), job_message('b')
+    queue = start_worker([(0, first), (0, second)])
+
+    run(workdir)
+
+    assert events == ['protect']
+    assert first.visibility_changes == [0]
+    assert not first.deleted
+    assert not second.deleted
+    assert len(queue.calls) == 1
+
+
 def test_failure_to_disable_protection_does_not_fail_the_job(
         caplog, agent, protection_env, recording_job, start_worker, events, workdir):
     agent.errors[False] = urllib.error.URLError('connection refused')

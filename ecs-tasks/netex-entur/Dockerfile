@@ -28,18 +28,19 @@ RUN pip install --trusted-host pypi.python.org -r requirements.txt
 
 RUN mkdir -p /app/tmp
 
-# Trivy rootfs scan
-FROM aquasec/trivy:0.76.2 AS sbom-generator
+# Syft filesystem scan
+FROM anchore/syft:v1.57.2 AS sbom-generator
 COPY --from=app / /scanroot
-RUN trivy rootfs --format cyclonedx --output /trivy-bom.json /scanroot
+ENV SYFT_FILE_METADATA_SELECTION=none
+RUN ["/syft", "scan", "dir:/scanroot", "--override-default-catalogers", "image", "-o", "cyclonedx-json=/syft-bom.json"]
 
-# Merge Maven SBOM + Trivy SBOM
+# Merge Maven SBOM + Syft SBOM
 FROM --platform=linux/amd64 cyclonedx/cyclonedx-cli:0.33.1 AS sbom-merger
 ARG GITHUB_SHA
 COPY --from=build /target/sbom/${GITHUB_SHA}.json /maven-bom.json
-COPY --from=sbom-generator /trivy-bom.json /trivy-bom.json
+COPY --from=sbom-generator /syft-bom.json /syft-bom.json
 RUN cyclonedx merge \
-    --input-files /maven-bom.json /trivy-bom.json \
+    --input-files /maven-bom.json /syft-bom.json \
     --output-file /merged-bom.json \
     --output-version v1_6
 

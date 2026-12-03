@@ -28,9 +28,10 @@ RUN apk add bash \
 RUN mkdir -p /app/tmp
 
 # Generate SBOM
-FROM aquasec/trivy:0.76.2 AS sbom-generator
+FROM anchore/syft:v1.57.2 AS sbom-generator
 COPY --from=app / /scanroot
-RUN trivy rootfs --format cyclonedx --output /bom.json /scanroot
+ENV SYFT_FILE_METADATA_SELECTION=none
+RUN ["/syft", "scan", "dir:/scanroot", "--override-default-catalogers", "image", "-o", "cyclonedx-json=/bom.json"]
 
 # Embed SBOM
 FROM app

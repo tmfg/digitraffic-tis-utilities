@@ -27,6 +27,11 @@ MAX_LONG_POLL_SECONDS = 20
 TASK_PROTECTION_TIMEOUT_SECONDS = 5
 # set by the SIGTERM handler; checked between receives and before a job starts
 STOP_REQUESTED = threading.Event()
+# ECS kills the container 30 seconds after SIGTERM (default stopTimeout), so a cut-short job's message comes back
+# this long after SIGTERM, while a job that finishes in time still deletes it
+VISIBILITY_AFTER_STOP_SECONDS = 60
+# message of the running job, for the SIGTERM handler
+running_job_message = None
 
 
 # original from https://stackoverflow.com/a/62945526/44523
@@ -194,8 +199,23 @@ def log_queue_wait(rule_name, job_message, job):
 
 
 def request_stop(signum, frame):
-    """SIGTERM handler: stop taking new work. A running job is left to finish."""
+    """
+    SIGTERM handler: stop taking new work. A running job is left to finish, but its message is set to come back soon,
+    because ECS kills the task if the job runs past the stop timeout.
+    """
     STOP_REQUESTED.set()
+    message = running_job_message
+    if message is not None:
+        # a thread, because the handler may interrupt the main thread in the middle of another AWS call
+        threading.Thread(target=shorten_visibility, args=(message,), daemon=True).start()
+
+
+def shorten_visibility(message):
+    try:
+        message.change_visibility(VisibilityTimeout=VISIBILITY_AFTER_STOP_SECONDS)
+    except Exception:
+        # the job may already have finished and deleted the message
+        logger.warning("Failed to shorten the visibility of the running job's message", exc_info=True)
 
 
 def set_task_protection(enabled):
@@ -284,6 +304,8 @@ def run_task(workdir, rule_name):
 
 
 def handle_message(rule_name, aws, workdir, job_message):
+    global running_job_message
+    running_job_message = job_message
     try:
         logger.info(f"Processing message {str(job_message)}")
         job = json.loads(job_message.body)
@@ -292,6 +314,7 @@ def handle_message(rule_name, aws, workdir, job_message):
         process_job(rule_name, aws, os.path.join(workdir, job["entry"]["publicId"], str(int(time.time()))), job)
         job_message.delete()
     finally:
+        running_job_message = None
         set_task_protection(False)
         # jobs run one at a time, so nothing under the temp root belongs to anyone else
         empty_directory(TEMP_ROOT, keep=workdir)

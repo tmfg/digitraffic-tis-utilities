@@ -90,7 +90,9 @@ The shared `wrapper/app.py` reads these optional environment variables. The infr
 Regardless of the variables:
 
  - `/app/tmp` is emptied after each job (`app-tmp` on the host with `just run`).
- - SIGTERM stops receiving. A received but unstarted message is returned to the queue.
+ - SIGTERM stops receiving. A received but unstarted message is returned to the queue. A running job is left to
+   finish, but its message visibility is set to 60 seconds, so if ECS kills the task at the end of the 30-second stop
+   timeout, the job is retried after about a minute instead of after the queue visibility timeout.
  - Each job logs `queue_wait rule=<rule> entryId=<id> wait_ms=<ms>`.
 
 ## Wrapper tests

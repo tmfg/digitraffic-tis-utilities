@@ -26,7 +26,7 @@ RUN pip install --trusted-host pypi.python.org -r requirements.txt
 RUN mkdir -p /app/tmp
 
 # Generate SBOM
-FROM anchore/syft:v1.57.2 AS sbom-generator
+FROM anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a AS sbom-generator
 COPY --from=app / /scanroot
 ENV SYFT_FILE_METADATA_SELECTION=none
 RUN ["/syft", "scan", "dir:/scanroot", "--override-default-catalogers", "image", "-o", "cyclonedx-json=/bom.json"]

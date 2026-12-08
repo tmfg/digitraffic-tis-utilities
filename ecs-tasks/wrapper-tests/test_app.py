@@ -582,11 +582,18 @@ def test_failing_release_of_unstarted_message_is_logged_and_worker_exits(
                for r in caplog.records if r.levelno >= logging.WARNING)
 
 
-def test_running_job_is_not_interrupted_and_worker_exits_after_it(
+def wait_for_background_threads():
+    for thread in threading.enumerate():
+        if thread is not threading.current_thread() and thread.daemon:
+            thread.join(timeout=1)
+
+
+def test_running_job_is_not_interrupted_its_message_comes_back_soon_and_worker_exits_after_it(
         monkeypatch, agent, protection_env, start_worker, events, workdir):
     def job(rule_name, aws, wd, job_body):
         events.append('job-start')
         sigterm()
+        wait_for_background_threads()
         events.append('job-end')
 
     monkeypatch.setattr(app, 'process_job', job)
@@ -596,8 +603,32 @@ def test_running_job_is_not_interrupted_and_worker_exits_after_it(
     run(workdir)
 
     assert events == ['protect', 'job-start', 'job-end', 'unprotect']
+    # if ECS kills the task at the end of the stop timeout, the message is retried after a minute, not after hours
+    assert first.visibility_changes == [app.VISIBILITY_AFTER_STOP_SECONDS]
+    assert app.VISIBILITY_AFTER_STOP_SECONDS > 30
     assert first.deleted
-    assert first.visibility_changes == []
     # the next message is never taken
     assert not second.deleted
     assert len(queue.calls) == 1
+
+
+def test_failing_visibility_change_after_sigterm_is_logged_and_job_still_completes(
+        monkeypatch, caplog, agent, protection_env, start_worker, events, workdir):
+    message = job_message()
+
+    def failing_change_visibility(VisibilityTimeout):
+        raise RuntimeError('queue unreachable')
+
+    def job(rule_name, aws, wd, job_body):
+        sigterm()
+        wait_for_background_threads()
+
+    monkeypatch.setattr(message, 'change_visibility', failing_change_visibility)
+    monkeypatch.setattr(app, 'process_job', job)
+    start_worker([(0, message)])
+
+    with caplog.at_level(logging.WARNING):
+        run(workdir)
+
+    assert message.deleted
+    assert any('visibility' in r.getMessage().lower() for r in caplog.records if r.levelno >= logging.WARNING)

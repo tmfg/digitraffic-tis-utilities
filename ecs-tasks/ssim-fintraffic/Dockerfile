@@ -1,7 +1,10 @@
+# Dependabot updates only images named in FROM lines
+FROM eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd AS java
+
 FROM python:3.15.2-slim-bookworm AS app
 ENV JAVA_HOME=/opt/java/openjdk
 
-COPY --from=eclipse-temurin:26-jre-noble $JAVA_HOME $JAVA_HOME
+COPY --from=java $JAVA_HOME $JAVA_HOME
 COPY --from=ghcr.io/tmfg/digitraffic-tis-rules-ssim2netex /app/digitraffic-tis-rules-ssim2netex.jar /digitraffic-tis-rules-ssim2netex.jar
 # For locally built image of digitraffic-tis-rules-ssim2netex, use this instead:
 #COPY --from=digitraffic-tis-rules-ssim2netex /app/digitraffic-tis-rules-ssim2netex.jar /digitraffic-tis-rules-ssim2netex.jar

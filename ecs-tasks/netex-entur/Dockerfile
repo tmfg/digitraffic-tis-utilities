@@ -3,16 +3,19 @@ ARG GITHUB_SHA
 COPY ./netex-entur /
 RUN mvn package -DskipTests -Dsbom.filename=${GITHUB_SHA}
 
+# Dependabot updates only images named in FROM lines
+FROM eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd AS java
+
 FROM python:3.15.2-slim-bookworm AS app
 ENV JAVA_HOME=/opt/java/openjdk
 COPY --from=build /target/validation-netex-entur-jar-with-dependencies.jar /validation-netex-entur.jar
-COPY --from=eclipse-temurin:21.0.9_10-jre-noble $JAVA_HOME $JAVA_HOME
+COPY --from=java $JAVA_HOME $JAVA_HOME
 
 ### copy of ENVs from merged images
 
 ENV PATH=/usr/local/bin:$PATH
 ENV PYTHON_VERSION=3.14
-# eclipse-temurin:21
+# eclipse-temurin:25
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
 # both

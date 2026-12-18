@@ -7,6 +7,10 @@ RUN mvn package -DskipTests -Dsbom.filename=${GITHUB_SHA}
 FROM eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd AS java
 
 FROM python:3.15.2-slim-bookworm AS app
+# Apply Debian security updates that the base image does not hold yet
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 ENV JAVA_HOME=/opt/java/openjdk
 COPY --from=build /target/validation-gbfs-entur-jar-with-dependencies.jar /validation-gbfs-entur.jar
 COPY --from=java $JAVA_HOME $JAVA_HOME

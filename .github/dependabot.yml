@@ -85,7 +85,7 @@ updates:
           - "minor"
           - "patch"
     ignore:
-      # Ignore updates to Java versions other than 21
+      # Ignore updates to Java versions other than 25
       - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]
       - dependency-name: "maven"

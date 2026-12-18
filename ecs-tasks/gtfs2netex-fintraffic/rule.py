@@ -11,7 +11,7 @@ def run(job, input_dir, output_dir):
     try:
         logger.info(f"Rule run for publicID {str(job["entry"]["publicId"])}")
         # Added 8hours timeout
-        sh.npm("run", "convert", "--",
+        sh.node("--expose-gc", "--max-old-space-size=20480", "build/netex/converter.js",
                "--gtfs", os.path.realpath(os.path.join(input_dir, "gtfs.zip")),
                "--netex", os.path.realpath(output_dir),
                _out=os.path.join(output_dir, "stdout.log"),

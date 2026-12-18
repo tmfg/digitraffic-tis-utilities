@@ -1,12 +1,11 @@
 # Dependabot updates only images named in FROM lines, so each merged image has its own stage
-FROM python:3.15.2-alpine3.23 AS python
-FROM node:24.22.3-alpine3.23 AS node
+FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS node
 
-FROM alpine:3.24 AS app
+FROM python:3.15.2-alpine3.24@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS app
 
-COPY --from=python / /
-COPY --from=node / /
-COPY --from=ghcr.io/tmfg/digitraffic-tis-rules-gtfs2netex:0.146.0 /usr/src/app/ /
+# Only the node binary is copied. Copying a whole root filesystem would replace the Alpine package database
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=ghcr.io/tmfg/digitraffic-tis-rules-gtfs2netex:0.148.0 /usr/src/app/ /
 
 ### copy of ENVs from merged images
 ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -22,8 +21,9 @@ ADD ./wrapper /
 ADD ./gtfs2netex-fintraffic/rule.py /
 RUN pip install --trusted-host pypi.python.org -r requirements.txt
 
-RUN apk add bash \
-    && apk cache clean
+# upgrade takes the newest fixed Alpine packages, libstdc++ and libgcc are needed by the node binary
+RUN apk upgrade --no-cache \
+    && apk add --no-cache bash libstdc++ libgcc
 
 RUN mkdir -p /app/tmp
 

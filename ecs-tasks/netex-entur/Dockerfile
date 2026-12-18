@@ -1,4 +1,4 @@
-FROM maven:3.9-eclipse-temurin-26-noble AS build
+FROM maven:3.10.0-eclipse-temurin-26-noble AS build
 ARG GITHUB_SHA
 COPY ./netex-entur /
 RUN mvn package -DskipTests -Dsbom.filename=${GITHUB_SHA}

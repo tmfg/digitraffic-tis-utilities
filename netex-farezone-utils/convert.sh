@@ -77,6 +77,6 @@ xsltproc --stringparam namespace "$NAMESPACE" \
     --stringparam current-epoch "$(date +%s)" \
     "$XSLT_FILE" "${WORK_DIR}/zones.gml" > "${WORK_DIR}/zones.xml"
 
-mv -- "${WORK_DIR}/zones.xml" "$XML_OUTPUT_FILE"
+mv -T -- "${WORK_DIR}/zones.xml" "$XML_OUTPUT_FILE"
 
 echo "Processing complete. Output written to '${XML_OUTPUT_FILE}'."

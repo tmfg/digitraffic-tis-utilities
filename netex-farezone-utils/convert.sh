@@ -22,7 +22,7 @@ INPUT_FILE=$1
 OUTPUT_BASE=$2
 NAMESPACE=$3
 
-SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(cd -- "$(dirname -- "$SELF")" && pwd)"
 XSLT_FILE="${SCRIPT_DIR}/farezone.xslt"
 

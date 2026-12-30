@@ -48,6 +48,10 @@ if [ ! -d "$OUTPUT_DIR" ]; then
     exit 1
 fi
 XML_OUTPUT_FILE="${OUTPUT_BASE}.xml"
+if [ -d "$XML_OUTPUT_FILE" ]; then
+    echo "Error: '$XML_OUTPUT_FILE' is a directory. Choose another <output_file_base> or remove it." >&2
+    exit 1
+fi
 
 if ! command -v docker >/dev/null 2>&1; then
     echo "Error: docker is not installed. Install Docker, then run this script again." >&2
@@ -77,6 +81,6 @@ xsltproc --stringparam namespace "$NAMESPACE" \
     --stringparam current-epoch "$(date +%s)" \
     "$XSLT_FILE" "${WORK_DIR}/zones.gml" > "${WORK_DIR}/zones.xml"
 
-mv -T -- "${WORK_DIR}/zones.xml" "$XML_OUTPUT_FILE"
+mv -- "${WORK_DIR}/zones.xml" "$XML_OUTPUT_FILE"
 
 echo "Processing complete. Output written to '${XML_OUTPUT_FILE}'."

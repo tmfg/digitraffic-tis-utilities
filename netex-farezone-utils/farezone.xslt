@@ -16,6 +16,8 @@
                              xmlns:gml="http://www.opengis.net/gml/3.2"
                              xmlns:ns3="http://www.siri.org.uk/siri"
                              version="1">
+            <PublicationTimestamp><xsl:value-of select="$current-timestamp"/></PublicationTimestamp>
+            <ParticipantRef>FSR</ParticipantRef>
             <dataObjects>
                 <SiteFrame version="1">
                     <xsl:attribute name="created">
@@ -46,15 +48,15 @@
             </xsl:attribute>
             <Name><xsl:value-of select="concat($namespace, ' ', ogr:Zone)"/></Name>
             <PrivateCode><xsl:value-of select="ogr:Zone"/></PrivateCode>
-            <ScopingMethod>implicitSpatialProjection</ScopingMethod>
+            <!-- The schema requires the geometry before ZoneTopology and ScopingMethod -->
+            <xsl:copy-of select="*/gml:MultiSurface"/>
             <ZoneTopology>tiled</ZoneTopology>
+            <ScopingMethod>implicitSpatialProjection</ScopingMethod>
             <AuthorityRef version="1">
-                <xsl:attribute name="id">
+                <xsl:attribute name="ref">
                     <xsl:value-of select="concat('FSR:Authority:', $namespace)"/>
                 </xsl:attribute>
             </AuthorityRef>
-            <!-- Copy the geometry -->
-            <xsl:copy-of select="*/gml:MultiSurface"/>
         </FareZone>
     </xsl:template>
 </xsl:stylesheet>

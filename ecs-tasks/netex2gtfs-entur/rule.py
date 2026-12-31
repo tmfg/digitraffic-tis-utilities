@@ -23,6 +23,7 @@ def run(job, input_dir, output_dir):
 
     if ssim_conversion_result_exists:
         shutil.copy(ssim_converter_result, netex_package_path)
+        stop_and_quays_path = os.path.join(input_dir, 'ssimSupplementaryData.zip')
 
     if ssim_conversion_result_exists:
         flat_path = netex_package_path + '.flat'

@@ -7,6 +7,8 @@
 
     <xsl:output method="xml" indent="yes"/>
     <xsl:param name="namespace"/>
+    <!-- Id of the published authority, found by convert.sh -->
+    <xsl:param name="authority-ref"/>
     <xsl:param name="current-epoch"/>
     <xsl:param name="current-timestamp"/>
 
@@ -54,7 +56,7 @@
             <ScopingMethod>implicitSpatialProjection</ScopingMethod>
             <AuthorityRef version="1">
                 <xsl:attribute name="ref">
-                    <xsl:value-of select="concat($namespace, ':Authority:', $namespace)"/>
+                    <xsl:value-of select="$authority-ref"/>
                 </xsl:attribute>
             </AuthorityRef>
         </FareZone>

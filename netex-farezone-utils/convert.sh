@@ -4,7 +4,9 @@
 # Usage: convert.sh <input_file> <output_file_base> <namespace>
 #   input_file        GeoJSON file, each feature has a "Zone" attribute
 #   output_file_base  the NeTEx file is written to <output_file_base>.xml
-#   namespace         id prefix of the zones, for example ABC gives ABC:FareZone:A
+#   namespace         codespace of the authority that owns the zones, exactly as in VACO,
+#                     case included. ABC gives the zone ids ABC:FareZone:<zone> and the
+#                     AuthorityRef ABC:Authority:ABC
 #
 # Requires docker (runs ogr2ogr from the GDAL image) and xsltproc.
 # farezone.xslt is read from the folder of this script. The intermediate GML file is

@@ -54,7 +54,7 @@
             <ScopingMethod>implicitSpatialProjection</ScopingMethod>
             <AuthorityRef version="1">
                 <xsl:attribute name="ref">
-                    <xsl:value-of select="concat('FSR:Authority:', $namespace)"/>
+                    <xsl:value-of select="concat($namespace, ':Authority:', $namespace)"/>
                 </xsl:attribute>
             </AuthorityRef>
         </FareZone>

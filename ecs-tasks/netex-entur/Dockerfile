@@ -1,4 +1,4 @@
-FROM maven:3.10.0-eclipse-temurin-26-noble AS build
+FROM maven:3.10.2-eclipse-temurin-25-noble AS build
 ARG GITHUB_SHA
 COPY ./netex-entur /
 RUN mvn package -DskipTests -Dsbom.filename=${GITHUB_SHA}
@@ -6,7 +6,7 @@ RUN mvn package -DskipTests -Dsbom.filename=${GITHUB_SHA}
 # Dependabot updates only images named in FROM lines
 FROM eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd AS java
 
-FROM python:3.15.2-slim-bookworm AS app
+FROM python:3.15.3-slim-bookworm AS app
 # Apply Debian security updates that the base image does not hold yet
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
@@ -36,7 +36,7 @@ RUN pip install --trusted-host pypi.python.org -r requirements.txt
 RUN mkdir -p /app/tmp
 
 # Syft filesystem scan
-FROM anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a AS sbom-generator
+FROM anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03 AS sbom-generator
 COPY --from=app / /scanroot
 ENV SYFT_FILE_METADATA_SELECTION=none
 RUN ["/syft", "scan", "dir:/scanroot", "--override-default-catalogers", "image", "-o", "cyclonedx-json=/syft-bom.json"]
